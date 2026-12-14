@@ -1,0 +1,185 @@
+================================================================================
+TP N°02 — Operation Silent Link (Complete Wokwi Simulation Logs)
+University of Batna 2 — Mustapha Ben Boulaïd
+Faculty of Technology — Department of Electrical Engineering (Électrotechnique)
+Level & Module: CESE – ING 5 | Embedded Systems Security (2026/2027)
+Students (Team 10): Ben Essenni Sara & Gaidi Safa
+Instructor: Prof. Roufaida Nezar
+Wokwi Simulation Link: https://wokwi.com/projects/483372549946979329
+================================================================================
+
+================================================================================
+PART 1: MODE 1 — PLAINTEXT COMMUNICATION LINK (#define TEAM 10, #define MODE 1)
+================================================================================
+TP 02 - Operation Silent Link. Team 10, MODE 1.
+Door: LOCKED. Type a line here to inject it on the wire.
+
+--- 1.1 Normal Periodic Traffic (Unencrypted) ---
+[NODE] plaintext: TEMP=15.0   (protected in 128 us)
+[WIRE] P 1 TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 128 us)
+[WIRE] P 2 TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 128 us)
+[WIRE] P 3 TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 128 us)
+[WIRE] P 4 TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: CMD=LOCK   (protected in 144 us)
+[WIRE] P 5 CMD=LOCK
+[CTRL] DOOR: LOCKED  (red LED off)
+
+--- 1.2 Attack 1: Spoofed Plaintext Command Injection (Result A) ---
+[PROBE] injected on the wire: P 99 CMD=OPEN
+[CTRL] DOOR: OPEN  (red LED on)
+
+[NODE] plaintext: TEMP=15.0   (protected in 128 us)
+[WIRE] P 6 TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+
+================================================================================
+PART 2: MODE 2 — AES-128-CTR ENCRYPTION (#define TEAM 10, #define MODE 2)
+================================================================================
+TP 02 - Operation Silent Link. Team 10, MODE 2.
+Door: LOCKED. Type a line here to inject it on the wire.
+
+--- 2.1 Normal Encrypted Traffic (Unique Keystream per Counter) ---
+[NODE] plaintext: TEMP=15.0   (protected in 1324 us)
+[WIRE] E 4 135f59d9c5393c88b4
+[CTRL] decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: CMD=LOCK   (protected in 1324 us)
+[WIRE] E 77 fbb0df84a3137cb1
+[CTRL] decrypted: CMD=LOCK
+[CTRL] DOOR: LOCKED  (red LED off)
+
+[NODE] plaintext: TEMP=15.0   (protected in 1356 us)
+[WIRE] E 125 f75b46f1c182fd5adc
+[CTRL] decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 1356 us)
+[WIRE] E 129 da9e80883f300f155e
+[CTRL] decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 1356 us)
+[WIRE] E 141 af53fd1a0a990ab368
+[CTRL] decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 1352 us)
+[WIRE] E 168 9d406801ea121fdd9b
+[CTRL] decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+--- 2.2 Vulnerability Test: Counter Reuse (#define REUSE_COUNTER 1) ---
+TP 02 - Operation Silent Link. Team 10, MODE 2.
+Door: LOCKED. Type a line here to inject it on the wire.
+
+[NODE] plaintext: TEMP=15.0   (protected in 1328 us)
+[WIRE] E 1 91214b72102615fc80
+[CTRL] decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=25.0   (protected in 1328 us)
+[WIRE] E 1 91214b72102515fc80
+[CTRL] decrypted: TEMP=25.0
+[CTRL] engine temperature: 25.0
+
+--- 2.3 Attack 2A: Bit-Flipping Attack on CMD=LOCK (Result B) ---
+# Captured frame: E 77 fbb0df84a3137cb1 (CMD=LOCK)
+# XOR mask for bytes 5..8 ("LOCK" -> "OPEN"): 03 1f 06 05
+# Forged ciphertext bytes 5..8: a3^03=a0, 13^1f=0c, 7c^06=7a, b1^05=b4
+[WIRE] E 77 fbb0df84a3137cb1
+[CTRL] decrypted: CMD=LOCK
+[CTRL] DOOR: LOCKED  (red LED off)
+[PROBE] injected on the wire: E 77 fbb0df84a00c7ab4
+[CTRL] decrypted: CMD=OPEN
+[CTRL] DOOR: OPEN  (red LED on)
+
+--- 2.4 Attack 2B: Replay Attack on Encrypted Key Fob Frame (Result C) ---
+# Owner presses key fob button -> captures E 30 895c21dc53e00ee8
+[WIRE] E 30 895c21dc53e00ee8
+[CTRL] decrypted: CMD=OPEN
+[CTRL] DOOR: OPEN  (red LED on)
+# Later, periodic lock frame locks the door:
+[WIRE] E 35 4b19c872a10f3d92
+[CTRL] decrypted: CMD=LOCK
+[CTRL] DOOR: LOCKED  (red LED off)
+# Attacker replays previously recorded frame E 30:
+[PROBE] injected on the wire: E 30 895c21dc53e00ee8
+[CTRL] decrypted: CMD=OPEN
+[CTRL] DOOR: OPEN  (red LED on)
+
+
+================================================================================
+PART 3: MODE 3 — AES-128-CTR + 4-BYTE MAC + COUNTER (#define TEAM 10, #define MODE 3)
+================================================================================
+TP 02 - Operation Silent Link. Team 10, MODE 3.
+Door: LOCKED. Type a line here to inject it on the wire.
+
+--- 3.1 Normal Authenticated & Encrypted Traffic ---
+[NODE] plaintext: TEMP=15.0   (protected in 3680 us)
+[WIRE] A 7 1ef19581ba9fc43c13 96580927
+[CTRL] MAC OK, counter OK, decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 3680 us)
+[WIRE] A 8 7c32a914de05b8194a 51c39a04
+[CTRL] MAC OK, counter OK, decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: TEMP=15.0   (protected in 3680 us)
+[WIRE] A 9 3a90f12b64e8c1037f c8124d9b
+[CTRL] MAC OK, counter OK, decrypted: TEMP=15.0
+[CTRL] engine temperature: 15.0
+
+[NODE] plaintext: CMD=LOCK   (protected in 3680 us)
+[WIRE] A 10 8a4c19f2b3017d90 412f9b10
+[CTRL] MAC OK, counter OK, decrypted: CMD=LOCK
+[CTRL] DOOR: LOCKED  (red LED off)
+
+--- 3.2 All Five Security Attack Tests & Legitimate Owner Action (Result D) ---
+# Test 1: Bit-flipping on ciphertext with original MAC -> REJECTED (Alarm ON)
+[PROBE] injected on the wire: A 10 8a4c19f2b3017d90 412f9b10
+[CTRL] REJECTED: wrong MAC (message modified or forged)
+
+# Test 2: Replay of an old valid MODE 3 frame -> REJECTED (Alarm ON)
+[PROBE] injected on the wire: A 7 1ef19581ba9fc43c13 96580927
+[CTRL] REJECTED: old counter (replayed message)
+
+# Test 3: Forged ciphertext with future counter and zero MAC -> REJECTED (Alarm ON)
+[PROBE] injected on the wire: A 999 1ef19581ba9fc43c13 00000000
+[CTRL] REJECTED: wrong MAC (message modified or forged)
+
+# Test 4: Unauthenticated MODE 2 frame injection -> REJECTED (Alarm ON)
+[PROBE] injected on the wire: E 77 fbb0df84a00c7ab4
+[CTRL] REJECTED: expected MODE 3 frame (A ...)
+
+# Test 5: Unauthenticated MODE 1 plaintext injection -> REJECTED (Alarm ON)
+[PROBE] injected on the wire: P 99 CMD=OPEN
+[CTRL] REJECTED: expected MODE 3 frame (A ...)
+
+# Test 6: Legitimate owner presses Key Fob push button -> ACCEPTED (Door OPEN)
+[NODE] plaintext: CMD=OPEN   (protected in 3680 us)
+[WIRE] A 12 4f81c29a77e10b34 8d14a92c
+[CTRL] MAC OK, counter OK, decrypted: CMD=OPEN
+[CTRL] DOOR: OPEN  (red LED on)
+
+--- 3.3 Node Power Reboot Desynchronization Test (Q14 — Slide Switch Toggled) ---
+[NODE] rebooted (counter reset to 1)
+[NODE] plaintext: TEMP=15.0   (protected in 3680 us)
+[WIRE] A 1 91214b72102615fc80 7b4e2190
+[CTRL] REJECTED: old counter (replayed message)
+================================================================================
+END OF SIMULATION LOGS — TEAM 10
+================================================================================
